@@ -1,0 +1,25 @@
+# Jo cheezein image me NAHI jaani chahiye.
+# Har file image ko bada aur build ko dheema karti hai.
+
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Secrets -- YE SABSE ZAROORI LINE HAI
+.env
+
+# Index container ke andar banega ya volume se aayega
+chroma_db/
+
+# Dev ki cheezein
+.git/
+.gitignore
+.DS_Store
+tests/
+conftest.py
+pytest.ini
+check_files.sh
+stream_demo.html
+*.md

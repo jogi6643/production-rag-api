@@ -1,0 +1,95 @@
+<!-- Chhota client: SSE ko browser me dekhne ke liye.
+     Kholo: uvicorn chalu rakho, phir is file ko browser me open karo. -->
+<!doctype html>
+<meta charset="utf-8">
+<title>ShopKart RAG — stream demo</title>
+<style>
+    body {
+        font: 15px/1.6 system-ui, sans-serif;
+        max-width: 720px;
+        margin: 40px auto;
+        padding: 0 16px;
+    }
+
+    input,
+    button {
+        font: inherit;
+        padding: 8px 12px;
+    }
+
+    input {
+        width: 70%;
+    }
+
+    #answer {
+        white-space: pre-wrap;
+        margin-top: 20px;
+        min-height: 60px;
+        border-left: 3px solid #41c4ff;
+        padding-left: 14px;
+    }
+
+    .src {
+        font-size: 13px;
+        color: #666;
+        margin-top: 16px;
+    }
+
+    .meta {
+        font-size: 13px;
+        color: #999;
+        margin-top: 10px;
+    }
+</style>
+
+<h2>ShopKart RAG</h2>
+<input id="q" value="how do I get my money back?">
+<button onclick="ask()">Ask</button>
+
+<div id="answer"></div>
+<div class="src" id="sources"></div>
+<div class="meta" id="meta"></div>
+
+<script>
+    async function ask() {
+        const answer = document.getElementById('answer');
+        const sources = document.getElementById('sources');
+        const meta = document.getElementById('meta');
+        answer.textContent = ''; sources.textContent = ''; meta.textContent = '';
+
+        const res = await fetch('http://127.0.0.1:8000/ask/stream', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ question: document.getElementById('q').value }),
+        });
+
+        if (!res.ok) { answer.textContent = 'Error ' + res.status; return; }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+
+        while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+
+            // SSE blocks khaali line se alag hote hain
+            const blocks = buffer.split('\n\n');
+            buffer = blocks.pop();
+
+            for (const block of blocks) {
+                let event = null, data = null;
+                for (const line of block.split('\n')) {
+                    if (line.startsWith('event: ')) event = line.slice(7);
+                    else if (line.startsWith('data: ')) data = JSON.parse(line.slice(6));
+                }
+                if (event === 'token') answer.textContent += data.text;
+                if (event === 'sources') sources.textContent = 'Sources: ' +
+                    data.sources.map(s => `${s.section} (${s.score.toFixed(3)})`).join(', ');
+                if (event === 'done') meta.textContent = `${data.latency_ms} ms`;
+                if (event === 'error') answer.textContent += '\n[error] ' + data.__error__;
+            }
+        }
+    }
+</script>

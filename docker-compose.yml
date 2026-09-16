@@ -1,0 +1,57 @@
+# ==========================================================
+# Do services: api aur redis.
+#
+# Ollama aapke MAC par chalta hai, container me nahi --
+# isliye container use `host.docker.internal` se dhoondta hai.
+#
+# Chalao:
+#   docker compose up --build          # sab chalu
+#   docker compose run --rm api python -m app.ingest    # index banao
+#   docker compose down                # sab band
+# ==========================================================
+
+services:
+  api:
+    build: .
+    image: shopkart-rag:latest
+    ports:
+      - "8000:8000"
+    environment:
+      # Container ke andar 'localhost' = CONTAINER khud, aapka Mac nahi.
+      # Mac tak pahunchne ke liye ye special naam hai.
+      OLLAMA_BASE_URL: http://host.docker.internal:11434/v1
+      REDIS_URL: redis://redis:6379/0 # 'redis' = neeche wale service ka naam
+      CACHE_BACKEND: redis
+      CHROMA_PATH: /app/chroma_db
+      DOC_PATH: /app/docs/shopkart_policies.md
+      ENV: dev
+      JSON_LOGS: "true"
+    env_file:
+      - .env # keys aur baaki settings
+    volumes:
+      # Index container ke bahar rehta hai -- restart par dobara ingest nahi karna padta
+      - chroma_data:/app/chroma_db
+    depends_on:
+      redis:
+        condition: service_healthy
+    extra_hosts:
+      # Linux par ye line zaroori hai; Mac/Windows par pehle se kaam karta hai
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379" # sirf debugging ke liye; prod me hata do
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  chroma_data:
+  redis_data:
