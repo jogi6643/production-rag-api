@@ -1,3 +1,18 @@
+<!-- Professional project overview -->
+# Production-Style RAG API
+
+> **Portfolio project | Retrieval-Augmented Generation · Backend Engineering**
+
+A locally runnable Retrieval-Augmented Generation API for answering questions from a policy knowledge base. It combines document ingestion, vector retrieval, source-grounded responses, API-key authentication, rate limiting, Redis caching, health/readiness endpoints, and Docker-based execution.
+
+**Core stack:** Python · FastAPI · Chroma · Ollama · Redis · Docker · pytest
+
+**Quick start:** Follow the setup instructions below, configure environment variables from `.env.example`, ingest the sample documents, then explore the API through the Swagger UI at `/docs`.
+
+**API entry points:** `POST /ask` · `POST /ask/stream` · `GET /health` · `GET /ready` · `GET /metrics`
+
+---
+
 # ShopKart RAG API
 
 A production-shaped Retrieval-Augmented Generation service.
